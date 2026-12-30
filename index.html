@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const savedScheme = localStorage.getItem("pub_quiz_color_scheme_v1");
+      if (savedScheme === "light" || savedScheme === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = savedScheme;
+      }
+      const savedSize = localStorage.getItem("pub_quiz_text_size_v1");
+      if (savedSize) {
+        document.documentElement.dataset.textSize = savedSize;
+      }
+    } catch {}
+  </script>
+  <meta name="theme-color" content="#1f5c4d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <title>Pub Quiz Cards</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- HOME VIEW -->
+    <main id="home-view" class="view home-view" aria-label="Quiz Categories">
+      <header class="home-header">
+        <div class="home-header-row">
+          <div>
+            <p class="eyebrow">Collins Pub Quiz</p>
+            <h1 class="home-title">Pub Quiz Cards</h1>
+          </div>
+          <button id="home-settings-btn" type="button" class="topbar-btn" aria-label="Open settings">
+            Settings
+          </button>
+        </div>
+        <p class="home-subtitle">Pick a category or shuffle everything to draw a card.</p>
+      </header>
+
+      <section id="resume-banner" class="resume-banner" hidden>
+        <div class="resume-info">
+          <span class="resume-label">Continue last game</span>
+          <strong id="resume-title" class="resume-title"></strong>
+        </div>
+        <button id="resume-btn" type="button" class="btn btn-primary">Resume</button>
+      </section>
+
+      <section class="difficulty-section" aria-label="Difficulty filter">
+        <div class="difficulty-pills" role="group" aria-label="Filter by difficulty">
+          <button type="button" class="pill active" data-diff="All" aria-pressed="true">All</button>
+          <button type="button" class="pill" data-diff="Easy" aria-pressed="false">Easy</button>
+          <button type="button" class="pill" data-diff="Medium" aria-pressed="false">Medium</button>
+          <button type="button" class="pill" data-diff="Hard" aria-pressed="false">Hard</button>
+        </div>
+      </section>
+
+      <section class="quick-play">
+        <button id="play-all-btn" type="button" class="play-all-card">
+          <span class="play-all-text">
+            <span class="play-all-title">Play All Questions</span>
+            <span id="play-all-count" class="play-all-count">Loading questions…</span>
+          </span>
+          <span class="play-all-arrow" aria-hidden="true">→</span>
+        </button>
+      </section>
+
+      <section class="categories-section" aria-label="Categories">
+        <h2 class="section-heading">Categories</h2>
+        <div id="category-grid" class="category-grid"></div>
+      </section>
+
+      <p id="load-error" class="load-error" role="alert" hidden></p>
+    </main>
+
+    <!-- CARD VIEW -->
+    <section id="card-view" class="view card-view" aria-label="Quiz Card" hidden>
+      <header class="card-topbar">
+        <button id="back-home-btn" type="button" class="topbar-btn">
+          <span aria-hidden="true">←</span> Home
+        </button>
+        <div id="card-progress" class="card-progress" aria-live="polite">1 / 1</div>
+        <div class="topbar-actions">
+          <button id="shuffle-btn" type="button" class="topbar-btn" aria-label="Reshuffle deck">
+            Shuffle
+          </button>
+          <button id="card-settings-btn" type="button" class="topbar-btn" aria-label="Open settings">
+            Settings
+          </button>
+        </div>
+      </header>
+
+      <div class="card-stage">
+        <article id="quiz-card" class="quiz-card">
+          <div class="card-meta">
+            <span class="card-category">
+              <span id="card-dot" class="cat-dot" aria-hidden="true"></span>
+              <span id="card-cat-label">Pot Luck</span>
+            </span>
+            <span id="card-diff-badge" class="diff-badge">Easy</span>
+          </div>
+
+          <p id="card-topic" class="card-topic"></p>
+
+          <div class="card-question-wrap">
+            <p id="card-question" class="card-question"></p>
+          </div>
+
+          <div class="card-answer-area">
+            <div id="answer-box" class="answer-box" hidden aria-live="polite">
+              <span class="answer-label">Answer</span>
+              <p id="card-answer" class="card-answer"></p>
+            </div>
+            <button
+              id="toggle-answer-btn"
+              type="button"
+              class="btn btn-reveal"
+              aria-expanded="false"
+              aria-controls="answer-box"
+            >
+              Show Answer
+            </button>
+          </div>
+        </article>
+      </div>
+
+      <nav class="card-bottombar" aria-label="Card navigation">
+        <button id="prev-btn" type="button" class="btn btn-nav btn-prev">
+          <span aria-hidden="true">←</span> Previous
+        </button>
+        <button id="next-btn" type="button" class="btn btn-nav btn-next">
+          Next <span aria-hidden="true">→</span>
+        </button>
+      </nav>
+    </section>
+  </div>
+
+  <!-- SETTINGS DIALOG -->
+  <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-title">
+    <div class="settings-header">
+      <h2 id="settings-title" class="settings-title">Settings</h2>
+      <button id="close-settings-btn" type="button" class="topbar-btn" aria-label="Close settings">
+        Done
+      </button>
+    </div>
+
+    <div class="settings-body">
+      <div class="setting-group">
+        <span class="setting-label">Answer Mode</span>
+        <p class="setting-hint">Host mode shows answers right away when reading aloud.</p>
+        <div class="segmented" role="group" aria-label="Answer Mode">
+          <button type="button" class="seg-btn" data-mode="solo" aria-pressed="true">Solo (Tap)</button>
+          <button type="button" class="seg-btn" data-mode="host" aria-pressed="false">Host (Always)</button>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <span class="setting-label">Appearance</span>
+        <div class="segmented" role="group" aria-label="Color theme">
+          <button type="button" class="seg-btn" data-theme="system" aria-pressed="true">System</button>
+          <button type="button" class="seg-btn" data-theme="light" aria-pressed="false">Light</button>
+          <button type="button" class="seg-btn" data-theme="dark" aria-pressed="false">Dark</button>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <span class="setting-label">Text Size</span>
+        <div class="segmented" role="group" aria-label="Text size">
+          <button type="button" class="seg-btn" data-size="normal" aria-pressed="true">Normal</button>
+          <button type="button" class="seg-btn" data-size="large" aria-pressed="false">Large</button>
+          <button type="button" class="seg-btn" data-size="xl" aria-pressed="false">Extra Large</button>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <span class="setting-label">Asked Questions</span>
+        <p id="seen-summary" class="setting-hint">0 of 9,218 asked</p>
+        <button id="reset-seen-btn" type="button" class="btn btn-danger-outline">
+          Reset Asked History
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
